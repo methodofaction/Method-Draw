@@ -54,3 +54,22 @@ Method Draw is Copyright (c)
 Mark MacKay [mark@method.ac](mailto:mark@method.ac)
 
 Published under an MIT License. Enjoy.
+
+## Optional local image generator
+
+A host can define `window.generateRaster` before editor startup. Choose File → Generate image to place the result as an embedded raster on the page.
+The command is absent by default. The function takes no arguments and returns a promise
+for a PNG, JPEG or WebP Blob, or null on cancel. Reject on failure. Keep credentials,
+prompts and any charge confirmation in the host. The editor sends no drawing data.
+
+To try this without a service, put this script in the page head before the editor scripts.
+
+```html
+<script>
+window.generateRaster = () => new Promise(resolve => {
+  const canvas = document.createElement("canvas");
+  canvas.getContext("2d").fillRect(0, 0, 300, 150);
+  canvas.toBlob(resolve);
+});
+</script>
+```
