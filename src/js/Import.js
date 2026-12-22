@@ -6,16 +6,43 @@ MD.Import = function(){
   $importInput.on("change", importImage);
   $openInput.on("change", openImage);
 
+  // Local hosts may supply a raster generator before editor initialization.
+  if (typeof window.generateRaster === "function") {
+    const item = $('<div class="menu_item">Generate image...</div>');
+    item.insertAfter('#tool_import');
+    let busy = false;
+    item.on("click", async function(){
+      if (busy) return;
+      busy = true;
+      item.addClass("disabled");
+      try {
+        const image = await window.generateRaster();
+        if (!image) return;
+        if (!(image instanceof Blob) || !/^image\/(png|jpeg|webp)$/.test(image.type)) {
+          throw new Error("Unsupported raster");
+        }
+        await createImageBitmap(image).then(bitmap => bitmap.close());
+        placeImage(image);
+      } catch (error) {
+        $.alert("Could not generate an image. Check the local generator.");
+      } finally {
+        busy = false;
+        item.removeClass("disabled");
+      }
+    });
+  }
+
   function importImage(e){
+    placeImage(e.type === "drop" ? e.dataTransfer.files[0] : this.files[0]);
+  }
+
+  function placeImage(file){
     $('#menu_bar').removeClass('active')
     if (!window.FileReader) return;
     //e.stopPropagation();
     //e.preventDefault();
     workarea.removeAttribute("style");
     $('#main_menu').hide();
-    var file = null;
-    if (e.type === "drop") file = e.dataTransfer.files[0]
-    else file = this.files[0];
     if (!file) return $.alert("File not found");
     if (file.type.indexOf("image") === -1) return $.alert("File is not image"); 
 
